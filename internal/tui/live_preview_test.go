@@ -47,6 +47,20 @@ func TestDetectLivePreviewProtocolDoesNotAutoOpenFallback(t *testing.T) {
 	}
 }
 
+func TestDetectLivePreviewProtocolRex(t *testing.T) {
+	for name, env := range map[string]map[string]string{
+		"term program": {"TERM_PROGRAM": "rex", "TERM": "xterm-256color"},
+		"session var":  {"TERM_PROGRAM": "tmux", "TERM": "screen", "REX_SESSION": "session:1"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			withEnv(t, env)
+			if got := detectLivePreviewProtocol(""); got != LivePreviewKitty {
+				t.Fatalf("detectLivePreviewProtocol() = %q, want %q", got, LivePreviewKitty)
+			}
+		})
+	}
+}
+
 func TestDetectLivePreviewProtocolWezTerm(t *testing.T) {
 	for name, env := range map[string]map[string]string{
 		"term program": {"TERM_PROGRAM": "WezTerm", "TERM": "xterm-256color"},

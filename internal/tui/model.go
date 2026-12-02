@@ -460,6 +460,10 @@ func detectLivePreviewProtocol(mode string) LivePreviewProtocol {
 	if termProgram == "wezterm" || envValue("WEZTERM_PANE") != "" || envValue("WEZTERM_EXECUTABLE") != "" {
 		return LivePreviewKitty
 	}
+	// Rex also identifies as xterm-256color; REX_SESSION survives tmux.
+	if termProgram == "rex" || envValue("REX_SESSION") != "" {
+		return LivePreviewKitty
+	}
 	if openPreviewAvailable() {
 		return LivePreviewOpen
 	}
