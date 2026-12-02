@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"niimtui/internal/config"
 	"niimtui/internal/transport"
@@ -134,10 +134,10 @@ func TestPrinterForSelectorUsesActivePrinter(t *testing.T) {
 }
 
 func TestScanPickerAbortKeysSwitchToManualMode(t *testing.T) {
-	keys := []tea.KeyMsg{
-		{Type: tea.KeyCtrlC},
-		{Type: tea.KeyEsc},
-		{Type: tea.KeyRunes, Runes: []rune{'q'}},
+	keys := []tea.KeyPressMsg{
+		{Code: 'c', Mod: tea.ModCtrl},
+		{Code: tea.KeyEsc},
+		{Code: 'q', Text: "q"},
 	}
 	for _, key := range keys {
 		model, _ := newScanPicker(nil, nil).Update(key)
@@ -157,25 +157,25 @@ func TestScanPickerKeyNavigationStaysWithinOptions(t *testing.T) {
 	picker.devices["b"] = transport.ScanResult{Address: "b", Name: "Bravo", RSSI: -60}
 	picker.sortDevices()
 
-	model, _ := picker.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'j'}})
+	model, _ := picker.Update(tea.KeyPressMsg{Code: 'j', Text: "j"})
 	picker = model.(scanPicker)
 	if picker.cursor != 1 {
 		t.Fatalf("cursor after j = %d, want 1", picker.cursor)
 	}
 
-	model, _ = picker.Update(tea.KeyMsg{Type: tea.KeyDown})
+	model, _ = picker.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	picker = model.(scanPicker)
 	if picker.cursor != 2 {
 		t.Fatalf("cursor after down = %d, want 2", picker.cursor)
 	}
 
-	model, _ = picker.Update(tea.KeyMsg{Type: tea.KeyDown})
+	model, _ = picker.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	picker = model.(scanPicker)
 	if picker.cursor != 2 {
 		t.Fatalf("cursor after down at end = %d, want 2", picker.cursor)
 	}
 
-	model, _ = picker.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'k'}})
+	model, _ = picker.Update(tea.KeyPressMsg{Code: 'k', Text: "k"})
 	picker = model.(scanPicker)
 	if picker.cursor != 1 {
 		t.Fatalf("cursor after k = %d, want 1", picker.cursor)

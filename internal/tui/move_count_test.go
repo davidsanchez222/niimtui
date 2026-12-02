@@ -3,7 +3,7 @@ package tui
 import (
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 func moveTestModel(t *testing.T) Model {
@@ -18,14 +18,14 @@ func moveTestModel(t *testing.T) Model {
 	return m
 }
 
-func pressKey(m Model, msg tea.KeyMsg) Model {
+func pressKey(m Model, msg tea.KeyPressMsg) Model {
 	updated, _ := m.Update(msg)
 	return updated.(Model)
 }
 
 func pressRunes(m Model, keys string) Model {
 	for _, r := range keys {
-		m = pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+		m = pressKey(m, testKey(string(r)))
 	}
 	return m
 }
@@ -93,7 +93,7 @@ func TestDigitsStillSwitchTabsWithoutCount(t *testing.T) {
 func TestShiftArrowMovesFiveCells(t *testing.T) {
 	m := moveTestModel(t)
 	start := selectedLeft(t, m)
-	fast := pressKey(m, tea.KeyMsg{Type: tea.KeyShiftRight})
+	fast := pressKey(m, tea.KeyPressMsg{Code: tea.KeyRight, Mod: tea.ModShift})
 	if got := selectedLeft(t, fast) - start; got != fastMoveCells {
 		t.Fatalf("shift+right moved %d cells, want %d", got, fastMoveCells)
 	}

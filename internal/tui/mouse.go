@@ -4,7 +4,7 @@ import (
 	"math"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"niimtui/internal/label"
 	"niimtui/internal/render"
@@ -29,20 +29,47 @@ type handlePoint struct {
 	y      int
 }
 
-func (m Model) updateMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
+// mouseEvent keeps the press/release/motion shape the handlers were written against.
+// Bubble Tea v2 reports wheel turns as their own message; they count as presses here,
+// as they did in v1, so they still clear selections and never start a drag.
+type mouseEvent struct {
+	Action mouseAction
+	tea.Mouse
+}
+
+type mouseAction int
+
+const (
+	mousePress mouseAction = iota
+	mouseRelease
+	mouseMotion
+)
+
+func mouseEventFrom(msg tea.MouseMsg) mouseEvent {
+	event := mouseEvent{Mouse: msg.Mouse()}
+	switch msg.(type) {
+	case tea.MouseReleaseMsg:
+		event.Action = mouseRelease
+	case tea.MouseMotionMsg:
+		event.Action = mouseMotion
+	}
+	return event
+}
+
+func (m Model) updateMouse(msg mouseEvent) (tea.Model, tea.Cmd) {
 	switch msg.Action {
-	case tea.MouseActionPress:
-		if msg.Button != tea.MouseButtonLeft {
+	case mousePress:
+		if msg.Button != tea.MouseLeft {
 			return m, nil
 		}
 		m.SidebarFocused = false
 		m.handleMousePressAt(msg, time.Now())
-	case tea.MouseActionMotion:
+	case mouseMotion:
 		if m.Drag.Mode == DragNone {
 			return m, nil
 		}
 		m.handleMouseMotion(msg)
-	case tea.MouseActionRelease:
+	case mouseRelease:
 		if m.Drag.Mode != DragNone {
 			label := "move component"
 			if m.Drag.Mode == DragResize {
@@ -57,11 +84,11 @@ func (m Model) updateMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m *Model) handleMousePress(msg tea.MouseMsg) {
+func (m *Model) handleMousePress(msg mouseEvent) {
 	m.handleMousePressAt(msg, time.Now())
 }
 
-func (m *Model) handleMousePressAt(msg tea.MouseMsg, now time.Time) {
+func (m *Model) handleMousePressAt(msg mouseEvent, now time.Time) {
 	clickedElement, clicked := m.elementAt(msg.X, msg.Y)
 	if m.FocusPickerOpen {
 		m.FocusPickerOpen = false
@@ -115,7 +142,7 @@ func (m *Model) handleMousePressAt(msg tea.MouseMsg, now time.Time) {
 	m.setStatus("No selection.")
 }
 
-func (m Model) isDoubleClick(element label.Element, msg tea.MouseMsg, now time.Time) bool {
+func (m Model) isDoubleClick(element label.Element, msg mouseEvent, now time.Time) bool {
 	if m.LastClick.ElementID == "" || m.LastClick.ElementID != element.ID || m.LastClick.At.IsZero() {
 		return false
 	}
@@ -125,7 +152,7 @@ func (m Model) isDoubleClick(element label.Element, msg tea.MouseMsg, now time.T
 	return absInt(msg.X-m.LastClick.X) <= 1 && absInt(msg.Y-m.LastClick.Y) <= 1
 }
 
-func (m *Model) recordClick(element label.Element, msg tea.MouseMsg, now time.Time) {
+func (m *Model) recordClick(element label.Element, msg mouseEvent, now time.Time) {
 	m.LastClick = ClickState{ElementID: element.ID, X: msg.X, Y: msg.Y, At: now}
 }
 
@@ -133,7 +160,7 @@ func isEditableElement(element label.Element) bool {
 	return element.Text != nil || element.QR != nil
 }
 
-func (m *Model) handleMouseMotion(msg tea.MouseMsg) {
+func (m *Model) handleMouseMotion(msg mouseEvent) {
 	if m.SelectedID == "" {
 		m.Drag = DragState{}
 		return

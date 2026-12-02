@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -22,8 +22,15 @@ func selectionCoordinate(t *testing.T, view, value string) (int, int) {
 	return 0, 0
 }
 
-func mouseSelectionMsg(action tea.MouseAction, x, y int) tea.MouseMsg {
-	return tea.MouseMsg{Action: action, Button: tea.MouseButtonLeft, X: x, Y: y}
+func mouseSelectionMsg(action mouseAction, x, y int) tea.MouseMsg {
+	mouse := tea.Mouse{X: x, Y: y, Button: tea.MouseLeft}
+	switch action {
+	case mouseRelease:
+		return tea.MouseReleaseMsg(mouse)
+	case mouseMotion:
+		return tea.MouseMotionMsg(mouse)
+	}
+	return tea.MouseClickMsg(mouse)
 }
 
 func TestMouseDragHighlightsCommandAndCopiesFullCommand(t *testing.T) {
@@ -32,12 +39,12 @@ func TestMouseDragHighlightsCommandAndCopiesFullCommand(t *testing.T) {
 	m.reflow()
 	command := "niimtui print --design 'box'"
 	m.Prompt = PromptState{Mode: PromptCommand, Value: command}
-	x, y := selectionCoordinate(t, m.View(), "niimtui print")
-	updated, _ := m.Update(mouseSelectionMsg(tea.MouseActionPress, x, y))
+	x, y := selectionCoordinate(t, m.View().Content, "niimtui print")
+	updated, _ := m.Update(mouseSelectionMsg(mousePress, x, y))
 	m = updated.(Model)
-	updated, _ = m.Update(mouseSelectionMsg(tea.MouseActionMotion, x+len("niimtui print"), y))
+	updated, _ = m.Update(mouseSelectionMsg(mouseMotion, x+len("niimtui print"), y))
 	m = updated.(Model)
-	if !m.Selection.Active || !strings.Contains(m.View(), "\x1b[7m") {
+	if !m.Selection.Active || !strings.Contains(m.View().Content, "\x1b[7m") {
 		t.Fatal("drag did not highlight command")
 	}
 	f, err := os.Create(filepath.Join(t.TempDir(), "clipboard"))
@@ -48,7 +55,7 @@ func TestMouseDragHighlightsCommandAndCopiesFullCommand(t *testing.T) {
 	previous := os.Stdout
 	os.Stdout = f
 	defer func() { os.Stdout = previous }()
-	updated, _ = m.Update(mouseSelectionMsg(tea.MouseActionRelease, x+len("niimtui print"), y))
+	updated, _ = m.Update(mouseSelectionMsg(mouseRelease, x+len("niimtui print"), y))
 	m = updated.(Model)
 	data, err := os.ReadFile(f.Name())
 	if err != nil {
@@ -57,12 +64,12 @@ func TestMouseDragHighlightsCommandAndCopiesFullCommand(t *testing.T) {
 	if m.Selection.Active || m.Prompt.Mode != PromptCommand || !strings.Contains(string(data), base64.StdEncoding.EncodeToString([]byte(command))) {
 		t.Fatalf("command was not copied on release: active=%t prompt=%q", m.Selection.Active, m.Prompt.Mode)
 	}
-	if !strings.Contains(m.View(), "\x1b[7m") {
+	if !strings.Contains(m.View().Content, "\x1b[7m") {
 		t.Fatal("highlight disappeared immediately after mouse release")
 	}
-	updated, _ = m.Update(mouseSelectionMsg(tea.MouseActionPress, 2, 2))
+	updated, _ = m.Update(mouseSelectionMsg(mousePress, 2, 2))
 	m = updated.(Model)
-	if strings.Contains(m.View(), "\x1b[7m") {
+	if strings.Contains(m.View().Content, "\x1b[7m") {
 		t.Fatal("new click did not clear previous highlight")
 	}
 }
@@ -83,10 +90,10 @@ func TestSelectionUsesCellWidthsAndPreservesTyping(t *testing.T) {
 	m.TextBuffer = "hello"
 	m.applyTextBuffer(m.TextBuffer)
 	m.EditingText = true
-	x, y := selectionCoordinate(t, m.View(), "hello"+string(promptCursorRune))
-	updated, _ := m.Update(mouseSelectionMsg(tea.MouseActionPress, x, y))
+	x, y := selectionCoordinate(t, m.View().Content, "hello"+string(promptCursorRune))
+	updated, _ := m.Update(mouseSelectionMsg(mousePress, x, y))
 	m = updated.(Model)
-	updated, _ = m.Update(mouseSelectionMsg(tea.MouseActionMotion, x+5, y))
+	updated, _ = m.Update(mouseSelectionMsg(mouseMotion, x+5, y))
 	m = updated.(Model)
 	if m.TextBuffer != "hello" || !m.Selection.Moved {
 		t.Fatal("highlighting edit popup changed its text")
@@ -103,12 +110,12 @@ func TestMenuTextCanBeHighlightedWithoutActivatingMenu(t *testing.T) {
 	m.Width, m.Height, m.Ready = minTerminalWidth, minTerminalHeight, true
 	m.reflow()
 	m.toggleMenu()
-	x, y := selectionCoordinate(t, m.View(), "Auto Insert")
-	updated, _ := m.Update(mouseSelectionMsg(tea.MouseActionPress, x, y))
+	x, y := selectionCoordinate(t, m.View().Content, "Auto Insert")
+	updated, _ := m.Update(mouseSelectionMsg(mousePress, x, y))
 	m = updated.(Model)
-	updated, _ = m.Update(mouseSelectionMsg(tea.MouseActionMotion, x+len("Auto Insert"), y))
+	updated, _ = m.Update(mouseSelectionMsg(mouseMotion, x+len("Auto Insert"), y))
 	m = updated.(Model)
-	if !m.MenuOpen || !strings.Contains(m.View(), "\x1b[7m") {
+	if !m.MenuOpen || !strings.Contains(m.View().Content, "\x1b[7m") {
 		t.Fatal("menu drag did not highlight text")
 	}
 }
@@ -118,11 +125,11 @@ func TestHeaderQuitButtonClosesSessionAndReturnsQuit(t *testing.T) {
 	m := NewModel(50, 30, "rect", "", PrintConfig{Session: session})
 	m.Width, m.Height, m.Ready = minTerminalWidth, minTerminalHeight, true
 	m.reflow()
-	x, y := selectionCoordinate(t, m.View(), topBarQuitText())
+	x, y := selectionCoordinate(t, m.View().Content, topBarQuitText())
 
-	updated, _ := m.Update(mouseSelectionMsg(tea.MouseActionPress, x, y))
+	updated, _ := m.Update(mouseSelectionMsg(mousePress, x, y))
 	m = updated.(Model)
-	updated, cmd := m.Update(mouseSelectionMsg(tea.MouseActionRelease, x, y))
+	updated, cmd := m.Update(mouseSelectionMsg(mouseRelease, x, y))
 	m = updated.(Model)
 
 	if cmd == nil {
@@ -137,15 +144,15 @@ func TestTopBarMouseMotionUpdatesHoverTarget(t *testing.T) {
 	m := NewModel(50, 30, "rect", "", PrintConfig{})
 	m.Width, m.Height, m.Ready = minTerminalWidth, minTerminalHeight, true
 	m.reflow()
-	x, y := selectionCoordinate(t, m.View(), topBarQuitText())
+	x, y := selectionCoordinate(t, m.View().Content, topBarQuitText())
 
-	updated, _ := m.Update(tea.MouseMsg{Action: tea.MouseActionMotion, X: x, Y: y})
+	updated, _ := m.Update(tea.MouseMotionMsg{X: x, Y: y})
 	m = updated.(Model)
 
 	if m.TopBarHover != topBarQuit {
 		t.Fatalf("top bar hover = %d, want quit", m.TopBarHover)
 	}
-	if !strings.Contains(m.View(), topBarHoverStyle.Render(topBarQuitText())) {
+	if !strings.Contains(ansi.Strip(m.View().Content), ansi.Strip(topBarHoverStyle.Render(topBarQuitText()))) {
 		t.Fatal("hovered quit control is not highlighted")
 	}
 }
@@ -157,14 +164,14 @@ func TestCanvasDraggingStillMovesElements(t *testing.T) {
 	m.addTextElement()
 	element, _ := m.selectedElement()
 	x, y := elementClickPoint(m, element)
-	updated, _ := m.Update(mouseSelectionMsg(tea.MouseActionPress, x, y))
+	updated, _ := m.Update(mouseSelectionMsg(mousePress, x, y))
 	m = updated.(Model)
 	if m.Selection.Active || m.Drag.Mode == DragNone {
 		t.Fatalf("canvas press did not start an element drag: selection=%t drag=%d", m.Selection.Active, m.Drag.Mode)
 	}
-	updated, _ = m.Update(mouseSelectionMsg(tea.MouseActionMotion, x+3, y+2))
+	updated, _ = m.Update(mouseSelectionMsg(mouseMotion, x+3, y+2))
 	m = updated.(Model)
-	updated, _ = m.Update(mouseSelectionMsg(tea.MouseActionRelease, x+3, y+2))
+	updated, _ = m.Update(mouseSelectionMsg(mouseRelease, x+3, y+2))
 	m = updated.(Model)
 	moved, _ := m.selectedElement()
 	if moved.XMM == element.XMM && moved.YMM == element.YMM && moved.WidthMM == element.WidthMM && moved.HeightMM == element.HeightMM {

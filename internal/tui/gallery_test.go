@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"niimtui/internal/config"
 	"niimtui/internal/label"
@@ -101,29 +101,29 @@ func TestGalleryTabsKeepDraftAndConfirmBeforeReplacingIt(t *testing.T) {
 	m.reflow()
 	m.addTextElement()
 	previous := cloneDocument(m.Document)
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyCtrlT})
+	updated, _ := m.Update(tea.KeyPressMsg{Code: 't', Mod: tea.ModCtrl})
 	m = updated.(Model)
-	if m.Tab != tabGallery || !strings.Contains(m.View(), "Label gallery") || !strings.Contains(m.View(), "2 Gallery") {
-		t.Fatalf("gallery tab not visible: %s", m.View())
+	if m.Tab != tabGallery || !strings.Contains(m.View().Content, "Label gallery") || !strings.Contains(m.View().Content, "2 Gallery") {
+		t.Fatalf("gallery tab not visible: %s", m.View().Content)
 	}
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = updated.(Model)
 	if m.Prompt.Mode != PromptOpenGallery || len(m.Document.Elements) != len(previous.Elements) {
 		t.Fatalf("unsaved work replaced without confirmation: %#v", m)
 	}
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEsc})
 	m = updated.(Model)
 	if m.Tab != tabGallery || len(m.Document.Elements) != 1 {
 		t.Fatal("cancel did not preserve draft")
 	}
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = updated.(Model)
 	updated, _ = m.Update(testKey("y"))
 	m = updated.(Model)
 	if m.Tab != tabDesigner || m.Document.Elements[0].Type != label.ElementQR || !m.unsavedTemplate {
 		t.Fatalf("starter design was not opened: %#v", m.Document)
 	}
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyCtrlT})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: 't', Mod: tea.ModCtrl})
 	m = updated.(Model)
 	if m.Tab != tabGallery || len(m.Document.Elements) != 1 {
 		t.Fatal("switching tabs changed working label")
@@ -236,16 +236,16 @@ func TestMouseTabSelection(t *testing.T) {
 	m := NewModel(50, 30, "rect", "", PrintConfig{})
 	m.Ready, m.Width, m.Height = true, minTerminalWidth, minTerminalHeight
 	m.reflow()
-	updated, _ := m.Update(tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonLeft, X: m.Width/2 + 5, Y: 1})
+	updated, _ := m.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: m.Width/2 + 5, Y: 1})
 	m = updated.(Model)
-	updated, _ = m.Update(tea.MouseMsg{Action: tea.MouseActionRelease, Button: tea.MouseButtonLeft, X: m.Width/2 + 5, Y: 1})
+	updated, _ = m.Update(tea.MouseReleaseMsg{Button: tea.MouseLeft, X: m.Width/2 + 5, Y: 1})
 	m = updated.(Model)
 	if m.Tab != tabGallery {
 		t.Fatal("clicking Gallery tab did not switch tabs")
 	}
-	updated, _ = m.Update(tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonLeft, X: m.Width/2 - 5, Y: 1})
+	updated, _ = m.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: m.Width/2 - 5, Y: 1})
 	m = updated.(Model)
-	updated, _ = m.Update(tea.MouseMsg{Action: tea.MouseActionRelease, Button: tea.MouseButtonLeft, X: m.Width/2 - 5, Y: 1})
+	updated, _ = m.Update(tea.MouseReleaseMsg{Button: tea.MouseLeft, X: m.Width/2 - 5, Y: 1})
 	m = updated.(Model)
 	if m.Tab != tabDesigner {
 		t.Fatal("clicking Designer tab did not switch tabs")
@@ -258,9 +258,9 @@ func TestMouseClickStillCollapsesGalleryHeader(t *testing.T) {
 	m.Width, m.Height, m.Ready = minTerminalWidth, minTerminalHeight, true
 	m.Tab = tabGallery
 	m.reflow()
-	updated, _ := m.Update(tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonLeft, X: 5, Y: layoutBodyTop + 3})
+	updated, _ := m.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: 5, Y: layoutBodyTop + 3})
 	m = updated.(Model)
-	updated, _ = m.Update(tea.MouseMsg{Action: tea.MouseActionRelease, Button: tea.MouseButtonLeft, X: 5, Y: layoutBodyTop + 3})
+	updated, _ = m.Update(tea.MouseReleaseMsg{Button: tea.MouseLeft, X: 5, Y: layoutBodyTop + 3})
 	m = updated.(Model)
 	if !m.GalleryCollapsed[galleryB1] {
 		t.Fatal("clicking B1 header did not collapse its designs")
@@ -281,7 +281,7 @@ func TestGalleryShowsCommandForSavedDesign(t *testing.T) {
 	if m.Prompt.Mode != PromptCommand || !strings.Contains(m.Prompt.Value, "--design 'my label'") {
 		t.Fatalf("command dialog = %#v", m.Prompt)
 	}
-	m.handlePromptKey(tea.KeyMsg{Type: tea.KeyEsc})
+	m.handlePromptKey(tea.KeyPressMsg{Code: tea.KeyEsc})
 	if m.Prompt.Mode != PromptNone {
 		t.Fatal("command dialog did not close")
 	}

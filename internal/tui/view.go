@@ -6,7 +6,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"niimtui/internal/config"
 	"niimtui/internal/label"
@@ -129,7 +130,14 @@ const (
 	promptCursorRune      = '█'
 )
 
-func (m Model) View() string {
+func (m Model) View() tea.View {
+	v := tea.NewView(m.screen())
+	v.AltScreen = true
+	v.MouseMode = tea.MouseModeAllMotion
+	return v
+}
+
+func (m Model) screen() string {
 	return highlightSelection(m.view(), m.Selection)
 }
 

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"golang.org/x/image/font/gofont/gobold"
 
 	"niimtui/internal/render"
@@ -40,7 +40,7 @@ func TestFontPickerScrollingPreviewsCanvasAndImageWithoutSaving(t *testing.T) {
 	initialCanvas := renderCanvas(m)
 	m.toggleFontPicker()
 	before := m.Preview.RequestedSeq
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	m = updated.(Model)
 	if m.FontPickerIndex != 1 || m.Preview.RequestedSeq <= before {
 		t.Fatalf("scroll did not trigger image preview: index=%d seq=%d", m.FontPickerIndex, m.Preview.RequestedSeq)
@@ -79,18 +79,18 @@ func TestFontPickerSearchAndEscapeRestoreOriginalPreview(t *testing.T) {
 	if !reflect.DeepEqual(m.previewDocument(), initial) {
 		t.Fatal("empty search results kept previewing an unrelated font")
 	}
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyBackspace})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
 	m = updated.(Model)
 	if m.previewDocument().Elements[0].Text.FontPath != fontPath {
 		t.Fatal("returning to matching results did not restore live font preview")
 	}
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEsc})
 	m = updated.(Model)
 	if !m.FontPickerOpen || m.FontPickerSearch || m.previewDocument().Elements[0].Text.FontPath != fontPath {
 		t.Fatal("leaving search discarded highlighted font too early")
 	}
 	beforeClose := m.Preview.RequestedSeq
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEsc})
 	m = updated.(Model)
 	if m.FontPickerOpen || m.Preview.RequestedSeq <= beforeClose || !reflect.DeepEqual(m.previewDocument(), initial) || !reflect.DeepEqual(m.Document, initial) {
 		t.Fatal("closing font picker did not restore original font")
@@ -105,10 +105,10 @@ func TestFontPickerBrowsingDifferentFontsChangesPreviewBeforeEnter(t *testing.T)
 	}
 	m.Fonts = []FontOption{{Name: "Default"}, {Name: "Go-Regular", Path: regularPath}, {Name: "Go-Bold", Path: boldPath}}
 	m.toggleFontPicker()
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	m = updated.(Model)
 	first := renderLivePreviewCmd(m, m.Preview.RequestedSeq)().(livePreviewRenderedMsg)
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	m = updated.(Model)
 	second := renderLivePreviewCmd(m, m.Preview.RequestedSeq)().(livePreviewRenderedMsg)
 	if m.FontPickerIndex != 2 || bytes.Equal(first.PNG, second.PNG) {
@@ -123,10 +123,10 @@ func TestFontPickerEnterCommitsOneFontChange(t *testing.T) {
 	m, fontPath := fontPreviewModel(t)
 	history := m.History
 	m.toggleFontPicker()
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	m = updated.(Model)
 	preview := m.previewDocument()
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = updated.(Model)
 	if m.FontPickerOpen || m.FontPath != fontPath || !reflect.DeepEqual(m.Document, preview) || m.History.Parent != history {
 		t.Fatal("Enter did not commit the previewed font once")
@@ -137,9 +137,9 @@ func TestOutsideClickCancelsUncommittedFontPreview(t *testing.T) {
 	m, _ := fontPreviewModel(t)
 	initial := cloneDocument(m.Document)
 	m.toggleFontPicker()
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	m = updated.(Model)
-	updated, _ = m.Update(mouseSelectionMsg(tea.MouseActionPress, 0, 0))
+	updated, _ = m.Update(mouseSelectionMsg(mousePress, 0, 0))
 	m = updated.(Model)
 	if m.FontPickerOpen || !reflect.DeepEqual(m.previewDocument(), initial) {
 		t.Fatal("outside click left a temporary font applied")

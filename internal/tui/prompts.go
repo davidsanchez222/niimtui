@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"niimtui/internal/render"
 )
@@ -20,7 +20,7 @@ func (m Model) confirmPromptOpen() bool {
 	return false
 }
 
-func (m *Model) handlePromptKey(msg tea.KeyMsg) bool {
+func (m *Model) handlePromptKey(msg tea.KeyPressMsg) bool {
 	if m.confirmPromptOpen() {
 		mode, name := m.Prompt.Mode, m.Prompt.Value
 		if mode == PromptCommand {
@@ -103,10 +103,10 @@ func (m *Model) handlePromptKey(msg tea.KeyMsg) bool {
 		m.refreshPromptStatus()
 		return true
 	}
-	if len(msg.Runes) == 0 {
+	if len(msg.Text) == 0 {
 		return true
 	}
-	m.Prompt.Value += string(msg.Runes)
+	m.Prompt.Value += msg.Text
 	m.refreshPromptStatus()
 	return true
 }

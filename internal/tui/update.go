@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 const printerStatusInterval = 2 * time.Second
@@ -104,7 +104,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		}
 		return m, nil
 	}
-	if key, ok := msg.(tea.KeyMsg); ok && key.String() == "ctrl+c" {
+	if key, ok := msg.(tea.KeyPressMsg); ok && key.String() == "ctrl+c" {
 		m.closePrinterSession()
 		return m, tea.Quit
 	}
@@ -118,16 +118,21 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m, m.livePreviewResizeCmd()
 	}
 	if mouse, ok := msg.(tea.MouseMsg); ok {
-		if handled, cmd := m.handleSelectableMouse(mouse); handled {
+		if handled, cmd := m.handleSelectableMouse(mouseEventFrom(mouse)); handled {
 			return m, cmd
 		}
 	}
-	if _, ok := msg.(tea.KeyMsg); ok {
+	if _, ok := msg.(tea.KeyPressMsg); ok {
 		m.Selection = textSelection{}
+	}
+	if paste, ok := msg.(tea.PasteMsg); ok {
+		m.Selection = textSelection{}
+		m.handlePaste(paste.Content)
+		return m, nil
 	}
 	if m.Prompt.Mode != PromptNone {
 		switch input := msg.(type) {
-		case tea.KeyMsg:
+		case tea.KeyPressMsg:
 			wasOpen := m.HelpOpen || m.MenuOpen || m.confirmPromptOpen()
 			m.handlePromptKey(input)
 			return m, m.livePreviewModalCmd(wasOpen)
@@ -137,7 +142,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 	}
 	if m.EditingText {
 		switch msg := msg.(type) {
-		case tea.KeyMsg:
+		case tea.KeyPressMsg:
 			m.handleTextEditing(msg)
 			return m, nil
 		case tea.MouseMsg:
@@ -153,12 +158,12 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		if m.Tab == tabGallery {
 			return m, nil
 		}
-		updated, cmd := m.updateMouse(msg)
+		updated, cmd := m.updateMouse(mouseEventFrom(msg))
 		if model, ok := updated.(Model); ok {
 			return model, cmd
 		}
 		return m, cmd
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		m.dropStaleCount(msg.String())
 		if m.Count > 0 && m.Tab == tabDesigner && !m.MenuOpen && !m.HelpOpen && m.extendCount(msg.String()) {
 			return m, nil
@@ -410,7 +415,7 @@ func (m *Model) reflow() {
 	m.Canvas.Y = layoutBodyTop + max((canvasHeight-m.Canvas.Height)/2, 0)
 }
 
-func (m *Model) handleCommandKey(msg tea.KeyMsg) bool {
+func (m *Model) handleCommandKey(msg tea.KeyPressMsg) bool {
 	switch msg.String() {
 	case "t":
 		m.addTextElement()
@@ -523,4 +528,24 @@ func (m *Model) applyPreset(index int) {
 	m.Drag = DragState{}
 	m.reflow()
 	m.setStatus("Label preset: %s (%.0fx%.0f %s).", preset.Name, preset.WidthMM, preset.HeightMM, m.Document.Shape)
+}
+
+// handlePaste sends pasted text where v1 delivered it: v1 reported a paste as a
+// key press carrying the text, so it landed in whichever text input was active.
+func (m *Model) handlePaste(text string) {
+	switch {
+	case text == "":
+	case m.Prompt.Mode != PromptNone:
+		if !m.confirmPromptOpen() {
+			m.Prompt.Value += text
+			m.refreshPromptStatus()
+		}
+	case m.EditingText:
+		m.TextBuffer += text
+		_ = m.applyTextBuffer(m.TextBuffer)
+		m.refreshStatus()
+	case m.FontPickerOpen && m.FontPickerSearch && m.Tab == tabDesigner &&
+		!m.MenuOpen && !m.HelpOpen && !m.SidebarFocused && !m.FocusPickerOpen:
+		_ = m.appendFontSearch(text)
+	}
 }

@@ -8,7 +8,8 @@ import (
 	"testing"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"golang.org/x/image/font/gofont/goregular"
 
 	"niimtui/internal/config"
@@ -54,7 +55,7 @@ func TestPlusMinusResizeSelectedQRElement(t *testing.T) {
 		t.Fatal("expected selected QR element")
 	}
 
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("+")}) {
+	if !m.handleCommandKey(testKey("+")) {
 		t.Fatal("+ was not handled for QR")
 	}
 	grown, ok := m.selectedElement()
@@ -65,7 +66,7 @@ func TestPlusMinusResizeSelectedQRElement(t *testing.T) {
 		t.Fatalf("grown QR size = %.1fx%.1f, want %.1fx%.1f", grown.WidthMM, grown.HeightMM, initial.WidthMM+1, initial.HeightMM+1)
 	}
 
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("-")}) {
+	if !m.handleCommandKey(testKey("-")) {
 		t.Fatal("- was not handled for QR")
 	}
 	shrunk, ok := m.selectedElement()
@@ -131,10 +132,10 @@ func TestArrowKeysMoveSelectedElement(t *testing.T) {
 		t.Fatal("expected selected element")
 	}
 
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRight}) {
+	if !m.handleCommandKey(tea.KeyPressMsg{Code: tea.KeyRight}) {
 		t.Fatal("right arrow was not handled")
 	}
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyDown}) {
+	if !m.handleCommandKey(tea.KeyPressMsg{Code: tea.KeyDown}) {
 		t.Fatal("down arrow was not handled")
 	}
 	updated, ok := m.selectedElement()
@@ -186,7 +187,7 @@ func TestLowercaseMoveKeepsScreenRectSizeAcrossRoundingBoundaries(t *testing.T) 
 			t.Fatal("failed to position QR element")
 		}
 		before := m.elementScreenRect(element)
-		if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("j")}) {
+		if !m.handleCommandKey(testKey("j")) {
 			t.Fatal("j was not handled")
 		}
 		moved, ok := m.selectedElement()
@@ -211,7 +212,7 @@ func TestLowercaseMoveMovesScreenRectOneCell(t *testing.T) {
 	m.SelectedID = element.ID
 	before := m.elementScreenRect(element)
 
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("j")}) {
+	if !m.handleCommandKey(testKey("j")) {
 		t.Fatal("j was not handled")
 	}
 	moved, ok := m.selectedElement()
@@ -238,7 +239,7 @@ func TestArrowMoveFromFractionalPositionMovesScreenRectOneCell(t *testing.T) {
 	m.SelectedID = element.ID
 	before := m.elementScreenRect(element)
 
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyUp}) {
+	if !m.handleCommandKey(tea.KeyPressMsg{Code: tea.KeyUp}) {
 		t.Fatal("up arrow was not handled")
 	}
 	moved, ok := m.selectedElement()
@@ -263,7 +264,7 @@ func TestBracketKeysResizeSelectedElementFromBottomRight(t *testing.T) {
 		t.Fatal("expected selected element")
 	}
 
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("]")}) {
+	if !m.handleCommandKey(testKey("]")) {
 		t.Fatal("] was not handled")
 	}
 	grown, ok := m.selectedElement()
@@ -274,7 +275,7 @@ func TestBracketKeysResizeSelectedElementFromBottomRight(t *testing.T) {
 		t.Fatalf("grown size = %.1f x %.1f; want larger than %.1f x %.1f", grown.WidthMM, grown.HeightMM, initial.WidthMM, initial.HeightMM)
 	}
 
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("[")}) {
+	if !m.handleCommandKey(testKey("[")) {
 		t.Fatal("[ was not handled")
 	}
 	shrunk, ok := m.selectedElement()
@@ -299,7 +300,7 @@ func TestCapitalHJKLResizeSelectedElementDimensions(t *testing.T) {
 		t.Fatal("failed to expand selected element for test")
 	}
 
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("H")}) {
+	if !m.handleCommandKey(testKey("H")) {
 		t.Fatal("H was not handled")
 	}
 	shrunkWidth, _ := m.selectedElement()
@@ -307,7 +308,7 @@ func TestCapitalHJKLResizeSelectedElementDimensions(t *testing.T) {
 		t.Fatalf("after H x/width = %.1f/%.1f, want same x and narrower than %.1f/%.1f", shrunkWidth.XMM, shrunkWidth.WidthMM, initial.XMM, initial.WidthMM)
 	}
 
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("L")}) {
+	if !m.handleCommandKey(testKey("L")) {
 		t.Fatal("L was not handled")
 	}
 	grownWidth, _ := m.selectedElement()
@@ -315,7 +316,7 @@ func TestCapitalHJKLResizeSelectedElementDimensions(t *testing.T) {
 		t.Fatalf("after L width = %.1f, want greater than %.1f", grownWidth.WidthMM, shrunkWidth.WidthMM)
 	}
 
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("K")}) {
+	if !m.handleCommandKey(testKey("K")) {
 		t.Fatal("K was not handled")
 	}
 	shrunkHeight, _ := m.selectedElement()
@@ -323,7 +324,7 @@ func TestCapitalHJKLResizeSelectedElementDimensions(t *testing.T) {
 		t.Fatalf("after K y/height = %.1f/%.1f, want same y and shorter than %.1f/%.1f", shrunkHeight.YMM, shrunkHeight.HeightMM, grownWidth.YMM, grownWidth.HeightMM)
 	}
 
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("J")}) {
+	if !m.handleCommandKey(testKey("J")) {
 		t.Fatal("J was not handled")
 	}
 	grownHeight, _ := m.selectedElement()
@@ -355,7 +356,7 @@ func TestAutoInsertOptionEntersEditModeForNewElements(t *testing.T) {
 
 func TestShiftArrowsAreNotFastMoveCommands(t *testing.T) {
 	m := NewModel(50, 30, "rect", "", PrintConfig{})
-	if m.handleCommandKey(tea.KeyMsg{Type: tea.KeyShiftRight}) {
+	if m.handleCommandKey(tea.KeyPressMsg{Code: tea.KeyRight, Mod: tea.ModShift}) {
 		t.Fatal("shift+right should not be handled")
 	}
 }
@@ -368,7 +369,7 @@ func TestFocusPickerSelectsElementByHint(t *testing.T) {
 	if !m.openFocusPicker() {
 		t.Fatal("openFocusPicker() = false, want true")
 	}
-	m.handleFocusPickerKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("a")})
+	m.handleFocusPickerKey(testKey("a"))
 	if m.FocusPickerOpen {
 		t.Fatal("focus picker still open after selecting hint")
 	}
@@ -475,7 +476,7 @@ func TestFontPickerSearchFiltersAndAppliesMatch(t *testing.T) {
 	m.FontPickerOpen = true
 	m.FontPickerSearch = true
 
-	if !m.handleFontPickerKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("jet")}) {
+	if !m.handleFontPickerKey(testKey("jet")) {
 		t.Fatal("handleFontPickerKey() = false, want true")
 	}
 	if m.FontPickerQuery != "jet" {
@@ -507,7 +508,7 @@ func TestFontPickerSearchFiltersAndAppliesMatch(t *testing.T) {
 func TestCapitalFOpensFontPickerForText(t *testing.T) {
 	m := NewModel(50, 30, "rect", "", PrintConfig{})
 	m.addTextElement()
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("F")}) {
+	if !m.handleCommandKey(testKey("F")) {
 		t.Fatal("F was not handled")
 	}
 	if !m.FontPickerOpen || !m.FontPickerSearch {
@@ -515,7 +516,7 @@ func TestCapitalFOpensFontPickerForText(t *testing.T) {
 	}
 
 	m.closeFontPicker()
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("f")}) {
+	if !m.handleCommandKey(testKey("f")) {
 		t.Fatal("f was not handled")
 	}
 	if !m.FocusPickerOpen {
@@ -527,7 +528,7 @@ func TestCtrlCQuitsWhileFontPickerIsSearching(t *testing.T) {
 	m := NewModel(50, 30, "rect", "", PrintConfig{})
 	m.FontPickerOpen = true
 	m.FontPickerSearch = true
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyCtrlC})
+	_, cmd := m.Update(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
 	if cmd == nil {
 		t.Fatal("ctrl+c returned nil command")
 	}
@@ -539,7 +540,7 @@ func TestCtrlCQuitsWhileFontPickerIsSearching(t *testing.T) {
 
 func TestQAddsQRElementInCanvasMode(t *testing.T) {
 	m := NewModel(50, 30, "rect", "", PrintConfig{})
-	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("q")})
+	updated, cmd := m.Update(testKey("q"))
 	if cmd != nil {
 		if _, ok := cmd().(tea.QuitMsg); ok {
 			t.Fatal("q quit in canvas mode, want add QR")
@@ -560,7 +561,7 @@ func TestRRotatesSelectedElementWithoutAddingQR(t *testing.T) {
 		t.Fatal("expected selected element")
 	}
 
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("r")}) {
+	if !m.handleCommandKey(testKey("r")) {
 		t.Fatal("r was not handled")
 	}
 	rotated, ok := m.selectedElement()
@@ -587,7 +588,7 @@ func TestCapitalRRotatesCanvasAndElements(t *testing.T) {
 	m.Height = 30
 	m.reflow()
 
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("R")}) {
+	if !m.handleCommandKey(testKey("R")) {
 		t.Fatal("R was not handled")
 	}
 	if m.Document.WidthMM != 30 || m.Document.HeightMM != 50 || m.Document.Rotation != 90 {
@@ -612,10 +613,10 @@ func TestCopyPasteSelectedComponent(t *testing.T) {
 	element.Text.Value = "Copied"
 	m.Document.UpdateElement(element)
 
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("y")}) {
+	if !m.handleCommandKey(testKey("y")) {
 		t.Fatal("copy key was not handled")
 	}
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("v")}) {
+	if !m.handleCommandKey(testKey("v")) {
 		t.Fatal("paste key was not handled")
 	}
 	if len(m.Document.Elements) != 2 {
@@ -636,7 +637,7 @@ func TestCopyPasteSelectedComponent(t *testing.T) {
 func TestCutSelectedComponentCanUndo(t *testing.T) {
 	m := NewModel(50, 30, "rect", "", PrintConfig{})
 	m.addTextElement()
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("x")}) {
+	if !m.handleCommandKey(testKey("x")) {
 		t.Fatal("cut key was not handled")
 	}
 	if len(m.Document.Elements) != 0 || len(m.Clipboard) != 1 {
@@ -655,7 +656,7 @@ func TestDuplicateSelectedComponent(t *testing.T) {
 	if !ok {
 		t.Fatal("expected selected QR")
 	}
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("d")}) {
+	if !m.handleCommandKey(testKey("d")) {
 		t.Fatal("duplicate key was not handled")
 	}
 	duplicated, ok := m.selectedElement()
@@ -714,8 +715,8 @@ func TestMouseDragCreatesSingleUndoStep(t *testing.T) {
 	}
 	x, y := elementClickPoint(m, element)
 	m.handleMousePressAt(leftClick(x, y), time.Now())
-	m.handleMouseMotion(tea.MouseMsg{X: x + 2, Y: y + 1, Button: tea.MouseButtonLeft, Action: tea.MouseActionMotion})
-	model, _ := m.updateMouse(tea.MouseMsg{X: x + 2, Y: y + 1, Button: tea.MouseButtonLeft, Action: tea.MouseActionRelease})
+	m.handleMouseMotion(mouseEvent{Action: mouseMotion, Mouse: tea.Mouse{X: x + 2, Y: y + 1, Button: tea.MouseLeft}})
+	model, _ := m.updateMouse(mouseEvent{Action: mouseRelease, Mouse: tea.Mouse{X: x + 2, Y: y + 1, Button: tea.MouseLeft}})
 	m = model.(Model)
 	if m.History == before || m.History.Parent != before {
 		t.Fatal("drag did not create exactly one history child")
@@ -730,7 +731,7 @@ func TestMouseDragCreatesSingleUndoStep(t *testing.T) {
 func TestQQuitsFromMenu(t *testing.T) {
 	m := NewModel(50, 30, "rect", "", PrintConfig{})
 	m.MenuOpen = true
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("q")})
+	_, cmd := m.Update(testKey("q"))
 	if cmd == nil {
 		t.Fatal("q from menu returned nil command")
 	}
@@ -749,11 +750,11 @@ func TestMenuTogglesAutoInsert(t *testing.T) {
 		t.Fatal("menu did not open")
 	}
 	m.MenuIndex = 0
-	m.handleMenuKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.handleMenuKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if !m.AutoInsert {
 		t.Fatal("auto insert was not enabled")
 	}
-	m.handleMenuKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.handleMenuKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if m.AutoInsert {
 		t.Fatal("auto insert was not disabled")
 	}
@@ -781,7 +782,7 @@ func TestMenuLeavesOnlyThroughTabKeys(t *testing.T) {
 	if !m.MenuOpen {
 		t.Fatal("3 did not open the menu")
 	}
-	for _, msg := range []tea.KeyMsg{{Type: tea.KeyEsc}, {Type: tea.KeyRunes, Runes: []rune("3")}, {Type: tea.KeyRunes, Runes: []rune("?")}, {Type: tea.KeyCtrlT}} {
+	for _, msg := range []tea.KeyPressMsg{{Code: tea.KeyEsc}, testKey("3"), testKey("?"), {Code: 't', Mod: tea.ModCtrl}} {
 		m = pressKey(m, msg)
 		if !m.MenuOpen {
 			t.Fatalf("%q left the menu", msg.String())
@@ -830,7 +831,7 @@ func TestMenuCyclesLivePreviewModes(t *testing.T) {
 		{config.LivePreviewAuto, LivePreviewKitty},
 	}
 	for _, step := range steps {
-		cmd := m.handleMenuKey(tea.KeyMsg{Type: tea.KeyEnter})
+		cmd := m.handleMenuKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 		if m.LivePreviewMode != step.mode || m.Preview.Protocol != step.protocol {
 			t.Fatalf("mode = %q protocol = %q, want %q %q", m.LivePreviewMode, m.Preview.Protocol, step.mode, step.protocol)
 		}
@@ -846,7 +847,7 @@ func TestMenuSkipsPreviewWindowModeWhenUnavailable(t *testing.T) {
 	m.LivePreviewMode = config.LivePreviewTerminal
 	m.toggleMenu()
 	m.MenuIndex = 1
-	m.handleMenuKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.handleMenuKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if m.LivePreviewMode != config.LivePreviewOff {
 		t.Fatalf("mode = %q, want off", m.LivePreviewMode)
 	}
@@ -877,9 +878,9 @@ func TestMenuSavesPreferencesToConfig(t *testing.T) {
 	m := NewModel(50, 30, "rect", "", PrintConfig{ConfigPath: path})
 	m.toggleMenu()
 	m.MenuIndex = 0
-	m.handleMenuKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.handleMenuKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m.MenuIndex = 1
-	m.handleMenuKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.handleMenuKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 
 	loaded, err := config.Load(path)
 	if err != nil {
@@ -906,7 +907,7 @@ func TestGallerySelectsSavedPresetAndReturnsToDesigner(t *testing.T) {
 			break
 		}
 	}
-	m.handleGalleryKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.handleGalleryKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if m.Tab != tabDesigner {
 		t.Fatal("gallery did not return to designer")
 	}
@@ -922,13 +923,13 @@ func TestHelpAndMenuRenderAsModalViews(t *testing.T) {
 	m.Height = minTerminalHeight
 	m.reflow()
 	m.HelpOpen = true
-	help := m.View()
+	help := m.View().Content
 	if !strings.Contains(help, "Show focus hints") {
 		t.Fatal("help modal content missing")
 	}
 	m.HelpOpen = false
 	m.MenuOpen = true
-	menu := m.View()
+	menu := m.View().Content
 	if !strings.Contains(menu, "Auto Insert on Text/QR Creation") || strings.Contains(menu, "Label roll") || strings.Contains(menu, "Saved preset") {
 		t.Fatal("menu modal content missing")
 	}
@@ -936,7 +937,7 @@ func TestHelpAndMenuRenderAsModalViews(t *testing.T) {
 
 func TestSSavesDesignPromptInsteadOfSwitchingPrinter(t *testing.T) {
 	m := NewModel(50, 30, "rect", "", PrintConfig{})
-	if !m.handleCommandKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("s")}) {
+	if !m.handleCommandKey(testKey("s")) {
 		t.Fatal("s key was not handled")
 	}
 	if m.Prompt.Mode != PromptSaveDesign {
@@ -949,7 +950,7 @@ func TestSmallTerminalWarning(t *testing.T) {
 	m.Ready = true
 	m.Width = minTerminalWidth - 1
 	m.Height = minTerminalHeight
-	view := m.View()
+	view := ansi.Strip(m.View().Content)
 	if !strings.Contains(view, "Terminal size too small") || !strings.Contains(view, fmt.Sprintf("Width = %d", minTerminalWidth)) {
 		t.Fatal("small terminal warning missing required text")
 	}
@@ -1003,11 +1004,11 @@ func TestFontPickerSearchModeUsesCtrlNAndCtrlP(t *testing.T) {
 	m.FontPickerQuery = "alp"
 	m.FontPickerIndex = 1
 
-	m.handleFontPickerKey(tea.KeyMsg{Type: tea.KeyCtrlN})
+	m.handleFontPickerKey(tea.KeyPressMsg{Code: 'n', Mod: tea.ModCtrl})
 	if m.FontPickerIndex != 2 {
 		t.Fatalf("font picker index after ctrl+n = %d, want 2", m.FontPickerIndex)
 	}
-	m.handleFontPickerKey(tea.KeyMsg{Type: tea.KeyCtrlP})
+	m.handleFontPickerKey(tea.KeyPressMsg{Code: 'p', Mod: tea.ModCtrl})
 	if m.FontPickerIndex != 1 {
 		t.Fatalf("font picker index after ctrl+p = %d, want 1", m.FontPickerIndex)
 	}
@@ -1025,7 +1026,7 @@ func TestFontPickerEscapeSwitchesToBrowseMode(t *testing.T) {
 	m.FontPickerQuery = "alp"
 	m.FontPickerIndex = 1
 
-	m.handleFontPickerKey(tea.KeyMsg{Type: tea.KeyEsc})
+	m.handleFontPickerKey(tea.KeyPressMsg{Code: tea.KeyEsc})
 	if !m.FontPickerOpen {
 		t.Fatal("font picker closed on first esc, want browse mode")
 	}
@@ -1035,20 +1036,20 @@ func TestFontPickerEscapeSwitchesToBrowseMode(t *testing.T) {
 	if m.FontPickerQuery != "alp" {
 		t.Fatalf("font picker query = %q, want alp", m.FontPickerQuery)
 	}
-	m.handleFontPickerKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("/")})
+	m.handleFontPickerKey(testKey("/"))
 	if !m.FontPickerSearch {
 		t.Fatal("font picker did not return to search mode after /")
 	}
-	m.handleFontPickerKey(tea.KeyMsg{Type: tea.KeyEsc})
+	m.handleFontPickerKey(tea.KeyPressMsg{Code: tea.KeyEsc})
 	if m.FontPickerSearch {
 		t.Fatal("font picker still in search mode after second search esc")
 	}
 
-	m.handleFontPickerKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("j")})
+	m.handleFontPickerKey(testKey("j"))
 	if m.FontPickerIndex != 2 {
 		t.Fatalf("font picker index after browse j = %d, want 2", m.FontPickerIndex)
 	}
-	m.handleFontPickerKey(tea.KeyMsg{Type: tea.KeyEsc})
+	m.handleFontPickerKey(tea.KeyPressMsg{Code: tea.KeyEsc})
 	if m.FontPickerOpen {
 		t.Fatal("font picker still open after second esc")
 	}
@@ -1064,11 +1065,11 @@ func TestFontPickerBrowseModePagesWithCtrlDAndCtrlU(t *testing.T) {
 	m.FontPickerSearch = false
 	m.FontPickerIndex = 1
 
-	m.handleFontPickerKey(tea.KeyMsg{Type: tea.KeyCtrlD})
+	m.handleFontPickerKey(tea.KeyPressMsg{Code: 'd', Mod: tea.ModCtrl})
 	if m.FontPickerIndex != 8 {
 		t.Fatalf("font picker index after ctrl+d = %d, want 8", m.FontPickerIndex)
 	}
-	m.handleFontPickerKey(tea.KeyMsg{Type: tea.KeyCtrlU})
+	m.handleFontPickerKey(tea.KeyPressMsg{Code: 'u', Mod: tea.ModCtrl})
 	if m.FontPickerIndex != 1 {
 		t.Fatalf("font picker index after ctrl+u = %d, want 1", m.FontPickerIndex)
 	}
@@ -1083,8 +1084,8 @@ func writeTestFont(t *testing.T, name string) string {
 	return path
 }
 
-func leftClick(x, y int) tea.MouseMsg {
-	return tea.MouseMsg{X: x, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}
+func leftClick(x, y int) mouseEvent {
+	return mouseEvent{Action: mousePress, Mouse: tea.Mouse{X: x, Y: y, Button: tea.MouseLeft}}
 }
 
 func elementClickPoint(m Model, element label.Element) (int, int) {

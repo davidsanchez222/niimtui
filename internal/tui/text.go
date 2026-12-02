@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"niimtui/internal/label"
 	"niimtui/internal/render"
@@ -127,7 +127,7 @@ func (m *Model) toggleFontPicker() bool {
 	return true
 }
 
-func (m *Model) handleFontPickerKey(msg tea.KeyMsg) bool {
+func (m *Model) handleFontPickerKey(msg tea.KeyPressMsg) bool {
 	switch msg.String() {
 	case "esc":
 		if m.FontPickerSearch {
@@ -146,15 +146,15 @@ func (m *Model) handleFontPickerKey(msg tea.KeyMsg) bool {
 		if !m.FontPickerSearch {
 			return m.moveFontPicker(-1)
 		}
-		if len(msg.Runes) > 0 {
-			return m.appendFontSearch(string(msg.Runes))
+		if len(msg.Text) > 0 {
+			return m.appendFontSearch(msg.Text)
 		}
 	case "j":
 		if !m.FontPickerSearch {
 			return m.moveFontPicker(1)
 		}
-		if len(msg.Runes) > 0 {
-			return m.appendFontSearch(string(msg.Runes))
+		if len(msg.Text) > 0 {
+			return m.appendFontSearch(msg.Text)
 		}
 	case "/":
 		if !m.FontPickerSearch {
@@ -162,8 +162,8 @@ func (m *Model) handleFontPickerKey(msg tea.KeyMsg) bool {
 			m.setStatus("Font search resumed.")
 			return true
 		}
-		if len(msg.Runes) > 0 {
-			return m.appendFontSearch(string(msg.Runes))
+		if len(msg.Text) > 0 {
+			return m.appendFontSearch(msg.Text)
 		}
 	case "ctrl+u":
 		if !m.FontPickerSearch {
@@ -184,8 +184,8 @@ func (m *Model) handleFontPickerKey(msg tea.KeyMsg) bool {
 			return m.removeFontSearchRune()
 		}
 	default:
-		if m.FontPickerSearch && len(msg.Runes) > 0 {
-			return m.appendFontSearch(string(msg.Runes))
+		if m.FontPickerSearch && len(msg.Text) > 0 {
+			return m.appendFontSearch(msg.Text)
 		}
 	}
 	return true
@@ -581,7 +581,7 @@ func (m *Model) adjustSelectedFont(delta float64) bool {
 	return true
 }
 
-func (m *Model) handleTextEditing(msg tea.KeyMsg) {
+func (m *Model) handleTextEditing(msg tea.KeyPressMsg) {
 	switch msg.String() {
 	case "esc":
 		m.EditingText = false
@@ -605,10 +605,10 @@ func (m *Model) handleTextEditing(msg tea.KeyMsg) {
 		return
 	}
 
-	if len(msg.Runes) == 0 {
+	if len(msg.Text) == 0 {
 		return
 	}
-	m.TextBuffer += string(msg.Runes)
+	m.TextBuffer += msg.Text
 
 	_ = m.applyTextBuffer(m.TextBuffer)
 	m.refreshStatus()

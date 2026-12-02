@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"niimtui/internal/config"
 	"niimtui/internal/label"
@@ -223,7 +223,7 @@ func (m *Model) switchTab(tab tuiTab) tea.Cmd {
 	return nil
 }
 
-func (m *Model) handleGalleryKey(key tea.KeyMsg) tea.Cmd {
+func (m *Model) handleGalleryKey(key tea.KeyPressMsg) tea.Cmd {
 	rows := m.galleryRows()
 	switch key.String() {
 	case "up", "k", "down", "j":
@@ -245,13 +245,13 @@ func (m *Model) handleGalleryKey(key tea.KeyMsg) tea.Cmd {
 			return tea.Batch(clearTerminalLivePreviewCmd(m.canvasPanelWidth()), cmd)
 		}
 		return cmd
-	case "left", "h", "right", "l", " ":
+	case "left", "h", "right", "l", "space":
 		row, ok := m.currentGalleryRow()
 		if !ok {
 			return nil
 		}
 		collapsed := key.String() == "left" || key.String() == "h"
-		if key.String() == " " {
+		if key.String() == "space" {
 			collapsed = !m.GalleryCollapsed[row.Group]
 		}
 		m.toggleGalleryGroup(row.Group, collapsed)

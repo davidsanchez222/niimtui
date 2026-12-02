@@ -3,7 +3,7 @@ package tui
 import (
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"niimtui/internal/label"
 )
@@ -22,17 +22,17 @@ func (m *Model) openFocusPicker() bool {
 	return true
 }
 
-func (m *Model) handleFocusPickerKey(msg tea.KeyMsg) bool {
+func (m *Model) handleFocusPickerKey(msg tea.KeyPressMsg) bool {
 	switch msg.String() {
 	case "esc":
 		m.FocusPickerOpen = false
 		m.setStatus("Focus cancelled.")
 		return true
 	}
-	if len(msg.Runes) == 0 {
+	if len(msg.Text) == 0 {
 		return true
 	}
-	hint := strings.ToLower(string(msg.Runes[0]))
+	hint := strings.ToLower(string([]rune(msg.Text)[0]))
 	for _, candidate := range m.focusHints() {
 		if candidate.Hint != hint {
 			continue

@@ -4,15 +4,18 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"niimtui/internal/config"
 	"niimtui/internal/label"
 )
 
-func testKey(key string) tea.KeyMsg {
-	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(key)}
+// testKey is a printable key press, as a terminal reports it.
+func testKey(key string) tea.KeyPressMsg {
+	code, _ := utf8.DecodeRuneInString(key)
+	return tea.KeyPressMsg{Code: code, Text: key}
 }
 
 func TestOverwriteSavedDesignRequiresConfirmation(t *testing.T) {
@@ -22,12 +25,12 @@ func TestOverwriteSavedDesignRequiresConfirmation(t *testing.T) {
 	m.addTextElement()
 	m.beginSaveDesignPrompt()
 	m.Prompt.Value = "box"
-	m.handlePromptKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.handlePromptKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if m.Prompt.Mode != PromptOverwriteDesign || len(m.DesignPresets[0].Document.Elements) != 0 {
 		t.Fatalf("confirmation = %q, saved design = %#v", m.Prompt.Mode, m.DesignPresets[0])
 	}
 	m.Ready, m.Width, m.Height = true, minTerminalWidth, minTerminalHeight
-	if view := m.View(); !strings.Contains(view, "Overwrite saved preset?") || !strings.Contains(view, `"box"`) {
+	if view := m.View().Content; !strings.Contains(view, "Overwrite saved preset?") || !strings.Contains(view, `"box"`) {
 		t.Fatalf("overwrite alert missing from view: %s", view)
 	}
 	m.handlePromptKey(testKey("n"))
@@ -61,7 +64,7 @@ func TestOverwritePromptCanBeNavigatedAndDefaultsToCancel(t *testing.T) {
 	if m.Prompt.Mode != PromptOverwriteDesign || m.Prompt.Choice != 0 {
 		t.Fatalf("unsafe confirmation default: %#v", m.Prompt)
 	}
-	m.handlePromptKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.handlePromptKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if len(m.DesignPresets[0].Document.Elements) != 0 {
 		t.Fatal("Enter overwrote without choosing Yes")
 	}
@@ -70,7 +73,7 @@ func TestOverwritePromptCanBeNavigatedAndDefaultsToCancel(t *testing.T) {
 	if m.Prompt.Choice != 1 {
 		t.Fatalf("j did not select Overwrite: %#v", m.Prompt)
 	}
-	m.handlePromptKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.handlePromptKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	loaded, err := config.Load(path)
 	if err != nil {
 		t.Fatal(err)
@@ -79,7 +82,7 @@ func TestOverwritePromptCanBeNavigatedAndDefaultsToCancel(t *testing.T) {
 		t.Fatal("navigated overwrite was not persisted")
 	}
 	m.saveDesignPreset("box")
-	m.handlePromptKey(tea.KeyMsg{Type: tea.KeyUp})
+	m.handlePromptKey(tea.KeyPressMsg{Code: tea.KeyUp})
 	if m.Prompt.Choice != 1 {
 		t.Fatal("up arrow did not cycle confirmation options")
 	}
@@ -104,10 +107,10 @@ func TestDeleteSavedPresetFromGalleryRequiresConfirmation(t *testing.T) {
 		t.Fatalf("delete prompt = %#v", m.Prompt)
 	}
 	m.Ready, m.Width, m.Height = true, minTerminalWidth, minTerminalHeight
-	if view := m.View(); !strings.Contains(view, "Delete saved preset?") || !strings.Contains(view, `"first"`) {
+	if view := m.View().Content; !strings.Contains(view, "Delete saved preset?") || !strings.Contains(view, `"first"`) {
 		t.Fatalf("delete alert missing from view: %s", view)
 	}
-	m.handlePromptKey(tea.KeyMsg{Type: tea.KeyEsc})
+	m.handlePromptKey(tea.KeyPressMsg{Code: tea.KeyEsc})
 	if len(m.DesignPresets) != 2 || m.Tab != tabGallery {
 		t.Fatalf("cancel changed list or gallery: %#v", m.DesignPresets)
 	}

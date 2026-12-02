@@ -1,6 +1,10 @@
 package tui
 
-import "github.com/charmbracelet/lipgloss"
+import (
+	"image/color"
+
+	"charm.land/lipgloss/v2"
+)
 
 // Catppuccin Mocha palette.
 const (
@@ -31,6 +35,6 @@ const (
 	mochaCrust     = "#11111b"
 )
 
-func catColor(hex string) lipgloss.Color {
+func catColor(hex string) color.Color {
 	return lipgloss.Color(hex)
 }

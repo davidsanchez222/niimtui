@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"niimtui/internal/api"
@@ -165,7 +165,7 @@ func TestViewHeightStaysWithinTerminalAfterRotatingCanvasWithSelection(t *testin
 		t.Fatal("rotateCanvas() = false, want true")
 	}
 
-	view := m.View()
+	view := m.View().Content
 	lines := strings.Split(view, "\n")
 	if len(lines) > m.Height {
 		t.Fatalf("view height = %d, want <= terminal height %d", len(lines), m.Height)
@@ -212,7 +212,7 @@ func TestEditingTextRendersPopupWithBlockCursor(t *testing.T) {
 	m.EditingText = true
 	m.refreshStatus()
 
-	view := m.View()
+	view := m.View().Content
 	if !strings.Contains(view, "hello"+string(promptCursorRune)) {
 		t.Fatalf("view = %q, want text followed by block cursor %q", view, promptCursorRune)
 	}
@@ -258,9 +258,9 @@ func TestSwitchPresetUpdatesDocumentAndCanvas(t *testing.T) {
 	m.reflow()
 
 	m.focusSidebar()
-	m.handleSidebarKey(tea.KeyMsg{Type: tea.KeyDown})
-	m.handleSidebarKey(tea.KeyMsg{Type: tea.KeyDown})
-	m.handleSidebarKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.handleSidebarKey(tea.KeyPressMsg{Code: tea.KeyDown})
+	m.handleSidebarKey(tea.KeyPressMsg{Code: tea.KeyDown})
+	m.handleSidebarKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if m.Document.WidthMM != 50 || m.Document.HeightMM != 50 || m.Document.Shape != "round" {
 		t.Fatalf("document = %.0fx%.0f %s, want 50x50 round", m.Document.WidthMM, m.Document.HeightMM, m.Document.Shape)
 	}
@@ -299,9 +299,9 @@ func TestSwitchPrinterFiltersPresetsAndSavesActivePrinter(t *testing.T) {
 	}, cfg.Presets, "b1-50x30")
 
 	m.focusSidebar()
-	m.handleSidebarKey(tea.KeyMsg{Type: tea.KeyDown})
-	m.handleSidebarKey(tea.KeyMsg{Type: tea.KeyDown})
-	cmd := m.handleSidebarKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.handleSidebarKey(tea.KeyPressMsg{Code: tea.KeyDown})
+	m.handleSidebarKey(tea.KeyPressMsg{Code: tea.KeyDown})
+	cmd := m.handleSidebarKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if cmd == nil {
 		t.Fatal("focused printer selection returned nil, want connect command")
 	}
@@ -339,16 +339,16 @@ func TestFocusedSidebarSelectsPrinter(t *testing.T) {
 	}
 	m := NewModelWithPresets(50, 30, "rect", "", PrintConfig{ConfigPath: path, Printers: cfg.Printers, Printer: "b1-default", Model: "B1"}, cfg.Presets, "b1-50x30")
 
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyTab})
+	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyTab})
 	m = updated.(Model)
 	if !m.SidebarFocused {
 		t.Fatal("Tab did not focus printer sidebar")
 	}
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	m = updated.(Model)
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	m = updated.(Model)
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = updated.(Model)
 	if m.Print.Printer != "d110-default" || m.Print.Model != "D110" {
 		t.Fatalf("active printer = %q %q, want d110-default D110", m.Print.Printer, m.Print.Model)
@@ -363,28 +363,28 @@ func TestPrinterSidebarKeysAreContextual(t *testing.T) {
 	if m.Preset != 0 {
 		t.Fatal("legacy global roll shortcut still active")
 	}
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyTab})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyTab})
 	m = updated.(Model)
 	updated, _ = m.Update(testKey("h"))
 	m = updated.(Model)
 	if !m.SidebarCollapsed["b1"] || len(m.sidebarRows()) != 1 {
 		t.Fatal("h did not collapse the printer's rolls")
 	}
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRight})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
 	m = updated.(Model)
 	if m.SidebarCollapsed["b1"] {
 		t.Fatal("right arrow did not expand printer rolls")
 	}
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	m = updated.(Model)
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	m = updated.(Model)
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = updated.(Model)
 	if m.Preset != 1 || m.Document.HeightMM != 50 || m.Document.Shape != "round" {
 		t.Fatalf("sidebar roll selection: index=%d doc=%#v", m.Preset, m.Document)
 	}
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEsc})
 	m = updated.(Model)
 	if m.SidebarFocused {
 		t.Fatal("Esc did not return focus to the designer")
@@ -402,7 +402,7 @@ func TestPrinterTreeCanSelectRollOnAnotherPrinter(t *testing.T) {
 	m.handleSidebarKey(testKey("j")) // B1 roll
 	m.handleSidebarKey(testKey("j")) // D110 printer
 	m.handleSidebarKey(testKey("j")) // D110 roll
-	cmd := m.handleSidebarKey(tea.KeyMsg{Type: tea.KeyEnter})
+	cmd := m.handleSidebarKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if cmd == nil || m.Print.Printer != "d110" || m.Preset != 0 || m.Document.HeightMM != 12 {
 		t.Fatalf("roll selection did not switch printer and stock: cmd=%v printer=%q preset=%d", cmd, m.Print.Printer, m.Preset)
 	}
@@ -567,7 +567,7 @@ func TestHeaderShortcutsWorkFromGalleryAndFooterOmitsHeaderTabs(t *testing.T) {
 	if updated.MenuOpen || updated.Tab != tabGallery {
 		t.Fatal("2 did not switch from menu tab to gallery")
 	}
-	updated, _ = updated.update(tea.KeyMsg{Type: tea.KeyCtrlT})
+	updated, _ = updated.update(tea.KeyPressMsg{Code: 't', Mod: tea.ModCtrl})
 	if updated.MenuOpen || updated.Tab != tabDesigner {
 		t.Fatal("ctrl+t did not switch tabs after leaving menu")
 	}
@@ -609,7 +609,7 @@ func TestTopBarHoverHighlightsClickableControls(t *testing.T) {
 	m := NewModel(50, 30, "rect", "", PrintConfig{})
 	m.TopBarHover = topBarQuit
 	content := topBarContent(m, minTerminalWidth-2)
-	if !strings.Contains(content, topBarHoverStyle.Render(topBarQuitText())) {
+	if !strings.Contains(ansi.Strip(content), ansi.Strip(topBarHoverStyle.Render(topBarQuitText()))) {
 		t.Fatalf("quit control is not highlighted on hover: %q", content)
 	}
 
@@ -681,7 +681,7 @@ func TestDisconnectShortcutClosesSessionAndAllowsReconnect(t *testing.T) {
 	if cmd != nil || session.closes != 1 || updated.Connection != ConnectionDisconnected || updated.ConnectMeta != nil {
 		t.Fatalf("disconnect state: cmd=%v closes=%d state=%s meta=%v", cmd, session.closes, updated.Connection, updated.ConnectMeta)
 	}
-	if panel = strings.Join(sidebarLines(updated, layoutLeftPanelWidth), "\n"); !strings.Contains(panel, "c reconnect") || strings.Contains(panel, "D disconnect") {
+	if panel = ansi.Strip(strings.Join(sidebarLines(updated, layoutLeftPanelWidth), "\n")); !strings.Contains(panel, "c reconnect") || strings.Contains(panel, "D disconnect") {
 		t.Fatalf("reconnect shortcut missing after disconnect: %q", panel)
 	}
 	updated, cmd = updated.update(testKey("c"))

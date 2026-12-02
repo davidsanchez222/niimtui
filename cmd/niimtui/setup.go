@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/huh"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/huh/v2"
+	"charm.land/lipgloss/v2"
 
 	"niimtui/internal/catalog"
 	"niimtui/internal/config"
@@ -254,7 +254,7 @@ func chooseScannedDevice() (transport.ScanResult, bool, error) {
 		return transport.ScanResult{}, false, err
 	}
 
-	p := tea.NewProgram(newScanPicker(results, errs), tea.WithAltScreen())
+	p := tea.NewProgram(newScanPicker(results, errs))
 	model, err := p.Run()
 	cancel()
 	waitForScanStreamStop(errs)
@@ -347,10 +347,10 @@ func (m scanPicker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case initialScanDoneMsg:
 		m.ready = true
 		return m, nil
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		maxCursor := m.optionCount() - 1
-		switch msg.Type {
-		case tea.KeyCtrlC, tea.KeyEsc:
+		switch msg.String() {
+		case "ctrl+c", "esc":
 			m.aborted = true
 			return m, tea.Quit
 		}
@@ -388,7 +388,7 @@ func (m scanPicker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m scanPicker) View() string {
+func (m scanPicker) View() tea.View {
 	var b strings.Builder
 	b.WriteString(setupTitleStyle.Render("Scanning for devices"))
 	b.WriteString("\n")
@@ -416,7 +416,9 @@ func (m scanPicker) View() string {
 		b.WriteString(line)
 		b.WriteString("\n")
 	}
-	return b.String()
+	v := tea.NewView(b.String())
+	v.AltScreen = true
+	return v
 }
 
 func (m *scanPicker) sortDevices() {

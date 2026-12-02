@@ -3,8 +3,8 @@ package tui
 import (
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"niimtui/internal/config"
 )
@@ -190,7 +190,7 @@ func (m *Model) selectSidebarRow(row sidebarRow) tea.Cmd {
 	return cmd
 }
 
-func (m *Model) handleSidebarKey(key tea.KeyMsg) tea.Cmd {
+func (m *Model) handleSidebarKey(key tea.KeyPressMsg) tea.Cmd {
 	rows := m.sidebarRows()
 	switch key.String() {
 	case "esc", "tab", "shift+tab":
@@ -210,13 +210,13 @@ func (m *Model) handleSidebarKey(key tea.KeyMsg) tea.Cmd {
 				break
 			}
 		}
-	case "left", "h", "right", "l", " ", "space":
+	case "left", "h", "right", "l", "space":
 		row, ok := m.currentSidebarRow()
 		if !ok {
 			return nil
 		}
 		collapsed := key.String() == "left" || key.String() == "h"
-		if key.String() == " " || key.String() == "space" {
+		if key.String() == "space" {
 			collapsed = !m.SidebarCollapsed[row.Printer.Name]
 		}
 		m.foldSidebarPrinter(row.Printer.Name, collapsed)

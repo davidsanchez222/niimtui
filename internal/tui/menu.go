@@ -1,7 +1,7 @@
 package tui
 
 import (
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"niimtui/internal/config"
 )
@@ -22,7 +22,7 @@ func (m *Model) toggleMenu() bool {
 	return true
 }
 
-func (m *Model) handleMenuKey(msg tea.KeyMsg) tea.Cmd {
+func (m *Model) handleMenuKey(msg tea.KeyPressMsg) tea.Cmd {
 	switch msg.String() {
 	case "up", "k":
 		m.MenuIndex = wrapMenuIndex(m.MenuIndex - 1)

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"niimtui/internal/config"
@@ -35,7 +35,7 @@ func sidebarTestModel(t *testing.T, session PrinterSession) Model {
 // renderedPosition finds text in the rendered screen and returns its column and row.
 func renderedPosition(t *testing.T, m Model, text string) (int, int) {
 	t.Helper()
-	for y, line := range strings.Split(ansi.Strip(m.View()), "\n") {
+	for y, line := range strings.Split(ansi.Strip(m.View().Content), "\n") {
 		if i := strings.Index(line, text); i >= 0 {
 			return len([]rune(line[:i])), y
 		}
@@ -45,9 +45,9 @@ func renderedPosition(t *testing.T, m Model, text string) (int, int) {
 }
 
 func clickAt(m Model, x, y int) (Model, tea.Cmd) {
-	updated, _ := m.Update(tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonLeft, X: x, Y: y})
+	updated, _ := m.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x, Y: y})
 	m = updated.(Model)
-	updated, cmd := m.Update(tea.MouseMsg{Action: tea.MouseActionRelease, Button: tea.MouseButtonLeft, X: x, Y: y})
+	updated, cmd := m.Update(tea.MouseReleaseMsg{Button: tea.MouseLeft, X: x, Y: y})
 	return updated.(Model), cmd
 }
 

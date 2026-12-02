@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"niimtui/internal/config"
 )
@@ -236,11 +236,11 @@ func TestOverwriteConfirmationClearsAndRestoresLivePreview(t *testing.T) {
 	m.DesignPresets = []config.DesignPreset{{Name: "existing", Document: m.Document}}
 	m.Prompt = PromptState{Mode: PromptSaveDesign, Value: "existing"}
 
-	m, cmd := m.update(tea.KeyMsg{Type: tea.KeyEnter})
+	m, cmd := m.update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if m.Prompt.Mode != PromptOverwriteDesign || cmd == nil {
 		t.Fatalf("confirmation did not clear preview: mode=%q command=%v", m.Prompt.Mode, cmd)
 	}
-	m, cmd = m.update(tea.KeyMsg{Type: tea.KeyEsc})
+	m, cmd = m.update(tea.KeyPressMsg{Code: tea.KeyEsc})
 	if m.Prompt.Mode != PromptNone || cmd == nil || m.Preview.RedrawSeq == 0 {
 		t.Fatalf("cancel did not restore preview: mode=%q command=%v redraw=%d", m.Prompt.Mode, cmd, m.Preview.RedrawSeq)
 	}
@@ -252,7 +252,7 @@ func TestLivePreviewSchedulesWhenDocumentChanges(t *testing.T) {
 	m.Preview.LastKey = m.livePreviewKey()
 	beforeSeq := m.Preview.RequestedSeq
 
-	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("t")})
+	updated, cmd := m.Update(testKey("t"))
 	model := updated.(Model)
 	if model.Preview.RequestedSeq != beforeSeq+1 {
 		t.Fatalf("requested seq = %d, want %d", model.Preview.RequestedSeq, beforeSeq+1)

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"niimtui/internal/config"
 	"niimtui/internal/render"
@@ -23,7 +23,7 @@ func RunWithPresets(widthMM, heightMM float64, shape, fontPath string, printConf
 		return err
 	}
 
-	options := []tea.ProgramOption{tea.WithAltScreen(), tea.WithMouseAllMotion()}
+	var options []tea.ProgramOption
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	printConfig.DiscoveryContext = ctx

@@ -3,7 +3,7 @@ package tui
 import (
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -22,15 +22,15 @@ func (m Model) canvasMouseTarget(x, y int) bool {
 		x >= m.Canvas.X && x < m.Canvas.X+m.Canvas.Width && y >= m.Canvas.Y && y < m.Canvas.Y+m.Canvas.Height
 }
 
-func (m *Model) handleSelectableMouse(msg tea.MouseMsg) (bool, tea.Cmd) {
+func (m *Model) handleSelectableMouse(msg mouseEvent) (bool, tea.Cmd) {
 	m.updateTopBarHover(msg)
 	if m.Selection.Active {
 		switch msg.Action {
-		case tea.MouseActionMotion:
+		case mouseMotion:
 			m.Selection.End = selectionPoint{msg.X, msg.Y}
 			m.Selection.Moved = m.Selection.End != m.Selection.Start
 			return true, nil
-		case tea.MouseActionRelease:
+		case mouseRelease:
 			m.Selection.End = selectionPoint{msg.X, msg.Y}
 			m.Selection.Moved = m.Selection.End != m.Selection.Start
 			start, moved := m.Selection.Start, m.Selection.Moved
@@ -56,10 +56,10 @@ func (m *Model) handleSelectableMouse(msg tea.MouseMsg) (bool, tea.Cmd) {
 		}
 		return true, nil
 	}
-	if msg.Action == tea.MouseActionPress {
+	if msg.Action == mousePress {
 		m.Selection = textSelection{}
 	}
-	if !m.Ready || msg.Action != tea.MouseActionPress || msg.Button != tea.MouseButtonLeft || m.canvasMouseTarget(msg.X, msg.Y) {
+	if !m.Ready || msg.Action != mousePress || msg.Button != tea.MouseLeft || m.canvasMouseTarget(msg.X, msg.Y) {
 		return false, nil
 	}
 	if m.FontPickerOpen {
@@ -67,7 +67,7 @@ func (m *Model) handleSelectableMouse(msg tea.MouseMsg) (bool, tea.Cmd) {
 	}
 	m.Selection = textSelection{
 		Start: selectionPoint{msg.X, msg.Y}, End: selectionPoint{msg.X, msg.Y},
-		Lines: strings.Split(ansi.Strip(m.View()), "\n"), Active: true,
+		Lines: strings.Split(ansi.Strip(m.screen()), "\n"), Active: true,
 	}
 	return true, nil
 }
@@ -113,7 +113,7 @@ func (m *Model) clickTextAt(x, y int) (bool, tea.Cmd) {
 		if index >= 0 && index < len(rows) {
 			m.GalleryIndex = index
 			if rows[index].Header {
-				return true, m.handleGalleryKey(tea.KeyMsg{Type: tea.KeyEnter})
+				return true, m.handleGalleryKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 			}
 			cmd := m.requestGalleryPreview()
 			if m.Preview.Protocol == LivePreviewKitty {
@@ -125,8 +125,8 @@ func (m *Model) clickTextAt(x, y int) (bool, tea.Cmd) {
 	return true, nil
 }
 
-func (m *Model) updateTopBarHover(msg tea.MouseMsg) {
-	if msg.Action != tea.MouseActionMotion && msg.Action != tea.MouseActionPress && msg.Action != tea.MouseActionRelease {
+func (m *Model) updateTopBarHover(msg mouseEvent) {
+	if msg.Action != mouseMotion && msg.Action != mousePress && msg.Action != mouseRelease {
 		return
 	}
 	m.TopBarHover = topBarTargetAt(m.Width, msg.X, msg.Y)
