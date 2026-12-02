@@ -112,7 +112,7 @@ var (
 )
 
 const (
-	minTerminalWidth      = 140
+	minTerminalWidth      = 120
 	minTerminalHeight     = 30
 	layoutLeftPanelWidth  = 32
 	layoutPropertiesWidth = 30
@@ -1060,7 +1060,8 @@ func footerHelpLines(m Model, width int) []string {
 			truncateStyledLine(helpItem("c", "connect")+"  "+helpItem("D", "disconnect")+"  "+helpItem("r", "rescan"), width),
 		}
 	}
-	items := []string{}
+	// ? help leads so it survives truncation when a selection adds keys.
+	items := []string{helpItem("?", "help")}
 	if element, ok := m.selectedElement(); ok {
 		if element.Text != nil || element.QR != nil {
 			items = append(items, helpItem("b", "binding"), helpItem("!", "required"), helpItem("+/-", "size"))
@@ -1079,10 +1080,8 @@ func footerHelpLines(m Model, width int) []string {
 		helpItem("i", "edit"),
 		helpItem("tab", "printer"),
 		helpItem("↑↓←→/kjhl", "move"),
-		helpItem("r", "rotate"),
-		helpItem("R", "rotate canvas"),
-		helpItem("HJKL", "resize"),
-		helpItem("[]/{}", "resize diagonal"),
+		helpItem("r/R", "rotate/canvas"),
+		helpItem("HJKL []/{}", "resize"),
 		helpItem("y/x/v/d", "copy/cut/paste/dup"),
 		helpItem("z/Z", "undo/redo"),
 		helpItem("g", "grid"),
@@ -1090,7 +1089,6 @@ func footerHelpLines(m Model, width int) []string {
 		helpItem("s", "save"),
 		helpItem("p", "preview"),
 		helpItem("e", "export"),
-		helpItem("?", "help"),
 		helpItem("esc", "clear"),
 	)
 	return splitKeybindRows(items, width)

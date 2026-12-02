@@ -950,7 +950,7 @@ func TestSmallTerminalWarning(t *testing.T) {
 	m.Width = minTerminalWidth - 1
 	m.Height = minTerminalHeight
 	view := m.View()
-	if !strings.Contains(view, "Terminal size too small") || !strings.Contains(view, "Width = 140") {
+	if !strings.Contains(view, "Terminal size too small") || !strings.Contains(view, fmt.Sprintf("Width = %d", minTerminalWidth)) {
 		t.Fatal("small terminal warning missing required text")
 	}
 }

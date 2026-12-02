@@ -642,11 +642,12 @@ func TestTopBarTargetAtDetectsClickableControls(t *testing.T) {
 
 func TestDesignerKeybindRowsFillFirstRowBeforeWrapping(t *testing.T) {
 	m := NewModel(50, 30, "rect", "", PrintConfig{})
-	rows := footerHelpLines(m, panelContentWidth(minTerminalWidth))
+	footerWidth := panelContentWidth(minTerminalWidth)
+	rows := footerHelpLines(m, footerWidth)
 	if len(rows) != 2 {
 		t.Fatalf("keybind rows = %d, want 2", len(rows))
 	}
-	if width := lipgloss.Width(rows[0]); width < 110 {
+	if width := lipgloss.Width(rows[0]); width < footerWidth-20 {
 		t.Fatalf("first keybind row width = %d, want most of the footer width: %q", width, ansi.Strip(rows[0]))
 	}
 	if strings.Contains(strings.Join(rows, "\n"), "ctrl+c") {
@@ -654,6 +655,15 @@ func TestDesignerKeybindRowsFillFirstRowBeforeWrapping(t *testing.T) {
 	}
 	if !strings.Contains(rows[1], "esc") {
 		t.Fatalf("second keybind row = %q, want overflow shortcuts", rows[1])
+	}
+}
+
+func TestKeybindFooterKeepsHelpVisibleWhenSelectionOverflows(t *testing.T) {
+	m := NewModel(50, 30, "rect", "", PrintConfig{})
+	m.addTextElement()
+	rows := ansi.Strip(strings.Join(footerHelpLines(m, panelContentWidth(minTerminalWidth)), "\n"))
+	if !strings.Contains(rows, "? help") {
+		t.Fatalf("keybind rows lost ? help at minimum width: %q", rows)
 	}
 }
 

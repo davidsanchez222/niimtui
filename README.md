@@ -163,7 +163,7 @@ Inside the designer, press `?` for every shortcut.
   </tr>
 </table>
 
-The designer works best in a terminal of at least `140x30` cells. Open the menu (`3`) to switch live preview between auto, terminal image, Preview window and off, or to turn on auto insert. Your choices are saved. WezTerm needs `enable_kitty_graphics = true` for terminal images.
+The designer works best in a terminal of at least `120x30` cells. Open the menu (`3`) to switch live preview between auto, terminal image, Preview window and off, or to turn on auto insert. Your choices are saved. WezTerm needs `enable_kitty_graphics = true` for terminal images.
 
 ## cli
 
