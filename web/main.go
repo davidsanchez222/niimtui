@@ -17,9 +17,8 @@ import (
 	"io"
 	"syscall/js"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
-	"github.com/muesli/termenv"
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
 
 	"niimtui/internal/config"
 	"niimtui/internal/tui"
@@ -61,10 +60,6 @@ func (o output) Write(p []byte) (int, error) {
 func main() {
 	host := js.Global().Get("niimtui")
 
-	// Output is not a TTY, so color detection would fall back to plain text.
-	lipgloss.SetColorProfile(termenv.TrueColor)
-	lipgloss.SetHasDarkBackground(true)
-
 	keys := make(input, 256)
 	model := tui.NewModelWithPresets(50, 30, "rect", "", tui.PrintConfig{
 		DiscoveryContext: context.Background(),
@@ -84,8 +79,9 @@ func main() {
 	p := tea.NewProgram(model,
 		tea.WithInput(keys),
 		tea.WithOutput(output{host.Get("onOutput")}),
-		tea.WithAltScreen(),
-		tea.WithMouseAllMotion(),
+		// Output is not a TTY, so color detection would fall back to plain text.
+		tea.WithColorProfile(colorprofile.TrueColor),
+		tea.WithWindowSize(host.Get("cols").Int(), host.Get("rows").Int()),
 		tea.WithoutSignalHandler(),
 	)
 
@@ -96,17 +92,13 @@ func main() {
 		}
 		return nil
 	}))
-	resize := func(cols, rows int) {
-		go p.Send(tea.WindowSizeMsg{Width: cols, Height: rows})
-	}
 	host.Set("resize", js.FuncOf(func(_ js.Value, args []js.Value) any {
-		resize(args[0].Int(), args[1].Int())
+		go p.Send(tea.WindowSizeMsg{Width: args[0].Int(), Height: args[1].Int()})
 		return nil
 	}))
-	resize(host.Get("cols").Int(), host.Get("rows").Int())
 
 	// The terminal emulator doesn't encode mouse reports, so the page sends
-	// cell coordinates and Bubble Tea's action and button values directly.
+	// cell coordinates with Bubble Tea v1's action and button values.
 	// One goroutine forwards them so press, drag and release stay in order.
 	mouse := make(chan tea.MouseMsg, 256)
 	go func() {
@@ -115,15 +107,8 @@ func main() {
 		}
 	}()
 	host.Set("mouse", js.FuncOf(func(_ js.Value, args []js.Value) any {
-		msg := tea.MouseMsg{
-			Action: tea.MouseAction(args[0].Int()),
-			Button: tea.MouseButton(args[1].Int()),
-			X:      args[2].Int(),
-			Y:      args[3].Int(),
-			Alt:    args[4].Bool(),
-			Ctrl:   args[5].Bool(),
-			Shift:  args[6].Bool(),
-		}
+		msg := mouseMsg(args[0].Int(), args[1].Int(), args[2].Int(), args[3].Int(),
+			args[4].Bool(), args[5].Bool(), args[6].Bool())
 		select {
 		case mouse <- msg:
 		default: // drop motion rather than stall the page
@@ -138,4 +123,54 @@ func main() {
 		return
 	}
 	host.Call("onExit")
+}
+
+// The page's mouse() arguments use Bubble Tea v1's MouseAction and
+// MouseButton values, which the site still sends.
+const (
+	v1ActionPress = iota
+	v1ActionRelease
+	v1ActionMotion
+)
+
+var v1Buttons = []tea.MouseButton{
+	tea.MouseNone,
+	tea.MouseLeft,
+	tea.MouseMiddle,
+	tea.MouseRight,
+	tea.MouseWheelUp,
+	tea.MouseWheelDown,
+	tea.MouseWheelLeft,
+	tea.MouseWheelRight,
+	tea.MouseBackward,
+	tea.MouseForward,
+	tea.MouseButton10,
+	tea.MouseButton11,
+}
+
+func mouseMsg(action, button, x, y int, alt, ctrl, shift bool) tea.MouseMsg {
+	m := tea.Mouse{X: x, Y: y}
+	if button >= 0 && button < len(v1Buttons) {
+		m.Button = v1Buttons[button]
+	}
+	if alt {
+		m.Mod |= tea.ModAlt
+	}
+	if ctrl {
+		m.Mod |= tea.ModCtrl
+	}
+	if shift {
+		m.Mod |= tea.ModShift
+	}
+	switch action {
+	case v1ActionRelease:
+		return tea.MouseReleaseMsg(m)
+	case v1ActionMotion:
+		return tea.MouseMotionMsg(m)
+	}
+	switch m.Button {
+	case tea.MouseWheelUp, tea.MouseWheelDown, tea.MouseWheelLeft, tea.MouseWheelRight:
+		return tea.MouseWheelMsg(m)
+	}
+	return tea.MouseClickMsg(m)
 }
