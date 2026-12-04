@@ -12,6 +12,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -50,9 +51,20 @@ func (in input) Read(p []byte) (int, error) {
 
 type output struct{ onOutput js.Value }
 
+// Write sends "\r\n" for every bare "\n". Without a TTY, Bubble Tea's
+// renderer assumes newlines are mapped to "\r\n", as in a cooked terminal,
+// and moves the cursor down with "\n" expecting column 0. The page's
+// terminal treats "\n" as a bare line feed, so the frame would drift.
 func (o output) Write(p []byte) (int, error) {
-	buf := js.Global().Get("Uint8Array").New(len(p))
-	js.CopyBytesToJS(buf, p)
+	out := make([]byte, 0, len(p)+bytes.Count(p, []byte("\n")))
+	for i, b := range p {
+		if b == '\n' && (i == 0 || p[i-1] != '\r') {
+			out = append(out, '\r')
+		}
+		out = append(out, b)
+	}
+	buf := js.Global().Get("Uint8Array").New(len(out))
+	js.CopyBytesToJS(buf, out)
 	o.onOutput.Invoke(buf)
 	return len(p), nil
 }

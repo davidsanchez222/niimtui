@@ -4,6 +4,7 @@ package main
 
 import (
 	"reflect"
+	"syscall/js"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -35,5 +36,28 @@ func TestMouseMsgDecodesV1Values(t *testing.T) {
 				t.Fatalf("mouseMsg = %#v, want %#v", got, tt.want)
 			}
 		})
+	}
+}
+
+// Bubble Tea's renderer moves the cursor down with "\n" and assumes the
+// cursor also returns to column 0, but the page's terminal treats "\n" as
+// a bare line feed. The bridge has to send "\r\n".
+func TestOutputSendsCarriageReturnWithEachNewline(t *testing.T) {
+	var got []byte
+	onOutput := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		b := make([]byte, args[0].Length())
+		js.CopyBytesToGo(b, args[0])
+		got = append(got, b...)
+		return nil
+	})
+	defer onOutput.Release()
+
+	in := "\x1b[1;1Habc\n\ndef\r\nghi"
+	n, err := output{onOutput.Value}.Write([]byte(in))
+	if err != nil || n != len(in) {
+		t.Fatalf("Write = %d, %v; want %d, nil", n, err, len(in))
+	}
+	if want := "\x1b[1;1Habc\r\n\r\ndef\r\nghi"; string(got) != want {
+		t.Fatalf("sent %q, want %q", got, want)
 	}
 }
